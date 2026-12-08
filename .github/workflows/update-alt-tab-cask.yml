@@ -1,21 +1,40 @@
-name: Update Alt-Tab Cask
-
+name: Update Cask
 on:
   workflow_dispatch:
-
+    inputs:
+      cask:
+        description: "Cask to update"
+        required: true
+        type: choice
+        options:
+          - alt-tab
+          - telephone
 permissions:
   contents: write
-
 jobs:
   update-cask:
     runs-on: ubuntu-latest
-
     steps:
-      - uses: actions/checkout@v4
-      - env:
+      - name: Select cask
+        run: |
+          case "${{ inputs.cask }}" in
+            alt-tab)
+              echo "APP_NAME=Alt-Tab" >> "$GITHUB_ENV"
+              echo "REPO=alt-tab-macos" >> "$GITHUB_ENV"
+              ;;
+            telephone)
+              echo "APP_NAME=Telephone" >> "$GITHUB_ENV"
+              echo "REPO=Telephone" >> "$GITHUB_ENV"
+              ;;
+          esac
+          echo "CASK_FILE=${{ inputs.cask }}.rb" >> "$GITHUB_ENV"
+      - name: Checkout repository
+        uses: actions/checkout@v6
+      - name: Fetch latest release
+        env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          RESPONSE=$(gh api repos/dzaikos/alt-tab-macos/releases/latest)
+          RESPONSE=$(gh api repos/dzaikos/${{ env.REPO }}/releases/latest)
 
           TAG=$(echo "$RESPONSE" | jq -r '.tag_name')
           DIGEST=$(echo "$RESPONSE" | jq -r '.assets[0].digest')
@@ -23,13 +42,15 @@ jobs:
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
           echo "SHA256=${DIGEST#sha256:}" >> "$GITHUB_ENV"
-      - run: |
-          sed -i -E 's/(^[[:space:]]*version ")[^"]+(")/\1'"${{ env.VERSION }}"'\2/' Casks/alt-tab.rb
-          sed -i -E 's/(^[[:space:]]*sha256 ")[^"]+(")/\1'"${{ env.SHA256 }}"'\2/' Casks/alt-tab.rb
-      - run: |
+      - name: Updated cask file
+        run: |
+          sed -i -E 's/(^[[:space:]]*version ")[^"]+(")/\1'"${{ env.VERSION }}"'\2/' Casks/${{ env.CASK_FILE }}
+          sed -i -E 's/(^[[:space:]]*sha256 ")[^"]+(")/\1'"${{ env.SHA256 }}"'\2/' Casks/${{ env.CASK_FILE }}
+      - name: Commit changes
+        run: |
           if ! git diff --quiet; then
             git config --local user.email "action@github.com"
             git config --local user.name "GitHub Action"
-            git commit -am "Alt-Tab ${{ env.TAG }}."
+            git commit -am "${{ env.APP_NAME }} ${{ env.TAG }}."
             git push
           fi
