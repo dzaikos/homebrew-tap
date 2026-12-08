@@ -35,10 +35,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           RESPONSE=$(gh api repos/dzaikos/${{ env.REPO }}/releases/latest)
-
           TAG=$(echo "$RESPONSE" | jq -r '.tag_name')
           DIGEST=$(echo "$RESPONSE" | jq -r '.assets[0].digest')
-
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           echo "VERSION=${TAG#v}" >> "$GITHUB_ENV"
           echo "SHA256=${DIGEST#sha256:}" >> "$GITHUB_ENV"
