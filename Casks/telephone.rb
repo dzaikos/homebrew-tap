@@ -1,6 +1,6 @@
 cask "telephone" do
-  version "1.6.0"
-  sha256 "E1ACE5780782BDAD06883D84A0F72E8B7BF9A30FD6DF0D425595627B869D6784"
+  version "1.6"
+  sha256 "e1ace5780782bdad06883d84a0f72e8b7bf9a30fd6df0d425595627b869d6784"
 
   url "https://github.com/dzaikos/Telephone/releases/download/#{version}/Telephone-#{version}.zip"
   name "Telephone"
